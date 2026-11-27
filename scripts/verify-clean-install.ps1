@@ -16,15 +16,16 @@ $override = Join-Path $cache "$project.compose.yaml"
 $resultPath = Join-Path $projectRoot 'docs/verification/stage4-artifacts'
 New-Item -ItemType Directory -Path $resultPath -Force | Out-Null
 if (!(Test-Path -LiteralPath (Join-Path $projectRoot '.env'))) { throw 'Run scripts/init-env.ps1 first.' }
-$values = Get-Content -LiteralPath (Join-Path $projectRoot '.env') | Where-Object { $_ -notmatch '^(ERP_WEB_PORT|ERP_API_PORT|ERP_DB_PORT|ERP_DEMO_ENABLED)=' }
-$values += @("ERP_WEB_PORT=$WebPort", "ERP_API_PORT=$ApiPort", "ERP_DB_PORT=$DatabasePort", 'ERP_DEMO_ENABLED=true')
+$values = Get-Content -LiteralPath (Join-Path $projectRoot '.env') | Where-Object { $_ -notmatch '^(ERP_WEB_PORT|ERP_API_PORT|ERP_DB_PORT|ERP_DEMO_ENABLED|ERP_DEMO_DATA_ENABLED)=' }
+$values += @("ERP_WEB_PORT=$WebPort", "ERP_API_PORT=$ApiPort", "ERP_DB_PORT=$DatabasePort", 'ERP_DEMO_ENABLED=true', 'ERP_DEMO_DATA_ENABLED=false')
 [IO.File]::WriteAllLines($cleanEnv, $values, [Text.UTF8Encoding]::new($false))
-[IO.File]::WriteAllText($override, "services:`n  api:`n    image: erp-api:latest`n  web:`n    image: erp-web:latest`n", [Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText($override, "services:`n  api:`n    image: erp-api:latest`n    environment:`n      ERP_DEMO_DATA_ENABLED: 'false'`n  web:`n    image: erp-web:latest`n", [Text.UTF8Encoding]::new($false))
 $compose = @('compose','--env-file',$cleanEnv,'-p',$project,'-f',(Join-Path $projectRoot 'compose.yaml'),'-f',$override)
 $previous = @{}
 foreach ($key in @('ERP_TEST_URL','ERP_ENV_FILE','ERP_REQUIRE_EMPTY')) { $previous[$key] = [Environment]::GetEnvironmentVariable($key, 'Process') }
 Push-Location $projectRoot
 try {
+    # Exercise manual entry from an empty business database, separate from the standard demo.
     # A unique project name creates a fresh data volume; existing ERP volumes are never reset.
     docker @compose up -d --no-build --wait --wait-timeout 180
     if ($LASTEXITCODE -ne 0) { throw 'Clean Compose startup failed. Build api/web images first and check the selected ports.' }

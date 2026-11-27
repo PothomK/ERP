@@ -65,6 +65,12 @@ class FoundationIntegrationTest {
         return json.readTree(result.getResponse().getContentAsString());
     }
 
+    @Test void accountsOnlyModeDoesNotLoadStandardBusinessData() {
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM demo_initialization", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM sku WHERE code IN ('DEMO-BOX','DEMO-TAPE','DEMO-BAG')", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM app_user", Integer.class)).isEqualTo(5);
+    }
+
     @Test void loginAndIndependentAuthorization() throws Exception {
         mvc.perform(get("/api/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
         mvc.perform(get("/api/skus")).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHORIZED"));

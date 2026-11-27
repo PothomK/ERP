@@ -28,6 +28,7 @@ services:
       DB_PASSWORD: ${MYSQL_PASSWORD:?Run scripts/init-env.ps1 first}
       JWT_SECRET: ${JWT_SECRET:?Run scripts/init-env.ps1 first}
       ERP_DEMO_ENABLED: ${ERP_DEMO_ENABLED:-false}
+      ERP_DEMO_DATA_ENABLED: ${ERP_DEMO_DATA_ENABLED:-true}
       ERP_DEMO_PASSWORD: ${ERP_DEMO_PASSWORD:-}
       TZ: Asia/Shanghai
     ports:

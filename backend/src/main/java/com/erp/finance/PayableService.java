@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.support.TransactionTemplate;
 import java.math.BigDecimal;
 
@@ -58,6 +59,13 @@ public class PayableService {
             if (existing==null) throw conflict;
             return replay(existing,id,amount);
         }
+    }
+
+    /** Internal composition entry point: the caller owns commit/rollback, including duplicate failures. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    @PreAuthorize("hasRole('FINANCE')")
+    public PaymentResult registerWithinTransaction(long id, PaymentInput input, String username) {
+        return registerLocked(id, input.requestId(), input.normalizedAmount(), username);
     }
 
     private PaymentResult registerLocked(long id, String requestId, BigDecimal amount, String username) {

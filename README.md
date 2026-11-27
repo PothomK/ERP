@@ -11,27 +11,35 @@
 - 查询库存余额和出入库流水，追溯原采购单、销售单及收发货记录。
 - 登记供应商分次付款，查询剩余应付和付款记录，处理重复提交与并发超额。
 - 使用管理员、采购、销售、仓库和财务五种角色，按角色控制页面与接口权限。
-- 通过 Docker Compose 在本机运行，自动构建前后端并执行数据库迁移。
+- 通过 Docker Compose 在本机运行，首次启动自动创建统一账号和完整演示数据。
 
 适用于单公司、单仓库、人民币和整数库存，支持整单收发货。
 付款功能用于登记实际发生的供应商付款，记录付款金额、操作人和时间。
 
 ## 快速启动
 
-安装并启动 Docker Desktop，使用 Linux 容器模式。在 `ERP` 目录打开 PowerShell，执行：
+下载本项目，在 `ERP` 目录执行以下命令。需要 Docker 和 Docker Compose；使用 Docker Desktop 时选择 Linux 容器模式。
+
+Windows PowerShell：
 
 ```powershell
 .\scripts\init-env.ps1
 docker compose up -d --build --wait
-docker compose ps
 ```
 
-打开 [http://localhost:18080](http://localhost:18080)。
-Compose 启动 Nginx 前端、Spring Boot API 和 MySQL，使用数据卷保存数据库，并由 Flyway 自动校验和应用迁移。
-宿主机无需为容器构建安装 Java、Maven 或 Node.js。
+Linux / macOS（初始化脚本需要 OpenSSL）：
+
+```sh
+sh scripts/init-env.sh
+docker compose up -d --build --wait
+```
+
+打开 [http://localhost:18080](http://localhost:18080)，使用下方账号登录。
+Compose 启动 Nginx 前端、Spring Boot API 和 MySQL，自动执行数据库迁移并初始化演示数据；初始化完成后才报告服务就绪。
+宿主机无需安装 Java、Maven 或 Node.js，也无需另外运行演示资料脚本。
 
 **首次构建需要网络访问**，用于下载基础镜像和应用依赖。后续构建可以复用本地缓存。
-初始化脚本会生成 `.env`，已有文件会原样保留。
+初始化脚本生成 `.env`：演示登录密码固定，数据库密码和 JWT 密钥随机生成。已有 `.env` 会原样保留。
 
 | 服务 | 本机地址 |
 | --- | --- |
@@ -43,71 +51,68 @@ Compose 启动 Nginx 前端、Spring Boot API 和 MySQL，使用数据卷保存�
 
 ## 登录账号
 
-以下是当前本机部署的账号密码，可在管理后台直接登录：
+默认演示环境使用以下固定账号密码：
 
 | 角色 | 账号 | 密码 | 登录后页面 |
 | --- | --- | --- | --- |
-| 管理员 | `admin` | `kZAyqb2YqiDTkZY1fs-8KFlJ` | 商品 |
-| 采购 | `purchase` | `kZAyqb2YqiDTkZY1fs-8KFlJ` | 采购单 |
-| 销售 | `sales` | `kZAyqb2YqiDTkZY1fs-8KFlJ` | 销售单 |
-| 仓库 | `warehouse` | `kZAyqb2YqiDTkZY1fs-8KFlJ` | 待收货 |
-| 财务 | `finance` | `kZAyqb2YqiDTkZY1fs-8KFlJ` | 未结清供应商应付 |
+| 管理员 | `admin` | `ErpDemo@2026!` | 商品 |
+| 采购 | `purchase` | `ErpDemo@2026!` | 采购单 |
+| 销售 | `sales` | `ErpDemo@2026!` | 销售单 |
+| 仓库 | `warehouse` | `ErpDemo@2026!` | 待收货 |
+| 财务 | `finance` | `ErpDemo@2026!` | 未结清供应商应付 |
 
 管理员维护基础资料并查询业务；采购、销售、收发货和付款操作使用对应的业务角色账号。
+公开演示凭据仅用于本机体验。已有账号不会因为修改 `.env` 或重新构建而自动更换密码。
 
-上表是当前部署的登录凭据。**全新部署会生成新的随机密码**，以该环境 `.env` 的 `ERP_DEMO_PASSWORD` 为准。
-演示账号仅在 `ERP_DEMO_ENABLED=true` 时初始化；已有账号不会因修改 `.env` 或重新构建而自动更换密码。
-这些凭据已在本文件中明文公开，仅用于本机演示，不应沿用到存放真实业务数据或对外开放的环境。
+## 初始数据与体验
 
-## 体验一笔完整业务
+新演示库包含 3 件商品、2 个供应商、2 个客户、5 张采购单、3 张销售单、3 笔应付和 3 条付款记录。
 
-本机安装 Node.js 后，在 `ERP` 目录创建演示商品、供应商和客户：
+| 商品 | 编码 | 初始库存 | 已完成的业务 |
+| --- | --- | --- | --- |
+| 标准周转箱 | `DEMO-BOX` | 7 件 | 采购入库 10 件、销售出库 3 件；200 元应付经 80 元和 120 元两笔付款结清 |
+| 封箱胶带 | `DEMO-TAPE` | 20 卷 | 采购入库 20 卷；100 元应付已付 40 元，剩余 60 元 |
+| 包装袋 | `DEMO-BAG` | 15 包 | 采购入库 15 包；45 元应付尚未付款 |
 
-```powershell
-node scripts/seed-demo.mjs
-```
+登录后可以直接操作：
 
-脚本复用同编码资料，不生成订单或改变库存。首次体验使用零库存商品，依次切换账号：
+1. 用 `purchase` 查看包装袋采购草稿，编辑后审核。
+2. 用 `warehouse` 在待收货列表确认封箱胶带 10 卷的收货，查看库存和应付变化。
+3. 用 `sales` 查看包装袋销售草稿，或录入新的销售单。
+4. 用 `warehouse` 在待出库列表确认封箱胶带 4 卷的出库，查看出库单和库存流水。
+5. 用 `finance` 打开封箱胶带应付，登记剩余 60 元；也可查看包装袋未付应付和周转箱已结清记录。
 
-1. 用 `purchase` 创建采购单：10 件商品、单价 20 元，保存并审核。
-2. 用 `warehouse` 确认收货：库存变为 10，生成 200 元供应商应付。
-3. 用 `sales` 创建销售单：同一商品 3 件、单价 30 元，保存并审核。
-4. 用 `warehouse` 确认出库：库存变为 7，可从流水追溯出入库单据。
-5. 用 `finance` 登记 80 元付款：应付变为部分付款，剩余 120 元。
-6. 核对后再登记 120 元：应付结清，并保留两笔付款记录。
-
-结清后，在应付列表选择“已付”或“全部状态”查看记录。
-重复体验时使用新的 `ERP_DEMO_PREFIX` 隔离商品和往来单位，操作细节见 [使用指南](docs/usage.md)。
+这些操作会改变演示数据。重启或重新构建保留操作结果，不会重复创建订单、收发货或付款。
+不同安装的样例内容、金额、库存和状态一致，单据编号及创建时间由各次初始化生成。
 付款页面需要支持 Web Locks 和持久存储的浏览器，可使用 Chrome，通过 `localhost`、`127.0.0.1` 或 HTTPS 访问。
 
-## 开发与配置
+## 配置与运行
 
-- [使用指南](docs/usage.md)：角色操作、演示资料、付款恢复、运行和测试命令。
+- [使用指南](docs/usage.md)：演示数据、角色操作、付款恢复、重置和测试命令。
 - [接口集合](docs/erp.postman_collection.json)：导入 Apifox / Postman，配置 `baseUrl` 和 `demoPassword` 后运行。
 
-后端位于 `backend/`，使用 Java 17、Spring Boot 3.5 和 MyBatis；前端位于 `frontend/`，使用 React 18、TypeScript 和 Ant Design 5。
-`compose.yaml` 管理服务，`scripts/` 保存初始化及验证脚本，数据库迁移位于 `backend/src/main/resources/db/migration/`。
-数据库连接、JWT 密钥和演示初始化选项由 `.env` 提供，变量说明见 [.env.example](.env.example)。
+演示配置由 `.env` 提供，变量说明见 [.env.example](.env.example)：
 
-保持 Docker 后端运行，在本机开发前端：
-
-```powershell
-npm ci --prefix frontend
-npm run dev --prefix frontend
+```dotenv
+ERP_DEMO_ENABLED=true
+ERP_DEMO_DATA_ENABLED=true
+ERP_DEMO_PASSWORD=ErpDemo@2026!
 ```
 
-开发服务默认代理 API 到 `localhost:18081`。构建前端使用 `npm run build --prefix frontend`。
+`ERP_DEMO_ENABLED` 控制演示账号初始化，`ERP_DEMO_DATA_ENABLED` 控制完整样例初始化。
+样例仅在新建的空业务库中写入一次；失败时全部回滚，可在排除错误后重新启动。
+已有业务数据且没有样例初始化记录的数据库不会自动混入样例，处理方式见 [使用指南](docs/usage.md)。
 
 查看启动状态、日志，或在更新源码后重新构建：
 
-```powershell
+```sh
 docker compose ps
 docker compose logs --tail=100 api web
 docker compose up -d --build --wait
 ```
 
 停止服务使用 `docker compose stop`，再次启动使用 `docker compose up -d --wait`。
-`docker compose down` 移除容器但保留数据库卷。更新已有安装时保留 `.env` 和数据库卷；不要使用 `down -v`，它会删除数据库卷。
+`docker compose down` 移除容器但保留数据库卷。恢复初始演示状态需要明确删除演示数据库卷，步骤见 [使用指南](docs/usage.md)。
 
 后端集成测试使用 Docker 中的独立 MySQL，需要 PowerShell 7：
 
@@ -115,5 +120,4 @@ docker compose up -d --build --wait
 .\scripts\test-backend.ps1
 ```
 
-接口与浏览器测试的环境要求和命令见 [使用指南](docs/usage.md)。
-接口和浏览器测试会写入测试资料及业务单据；空库测试脚本使用独立 Compose 项目和数据卷。
+测试的环境要求和命令见 [使用指南](docs/usage.md)。标准演示检查只读取数据；业务流程测试会写入测试资料及单据。从空业务库手工录单的验证脚本使用独立 Compose 项目和数据卷，并关闭自动样例初始化。

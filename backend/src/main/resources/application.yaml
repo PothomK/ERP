@@ -29,4 +29,5 @@ erp:
   token-hours: 8
   demo:
     enabled: ${ERP_DEMO_ENABLED:false}
+    data-enabled: ${ERP_DEMO_DATA_ENABLED:false}
     password: ${ERP_DEMO_PASSWORD:}

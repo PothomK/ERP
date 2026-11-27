@@ -57,7 +57,7 @@ class PaymentMigrationTest {
 
     @Test void pristineDatabaseInstallsV1ThroughV4WithEmptyPaymentTable() throws Exception {
         try(var mysql=new MySQLContainer<>("mysql:8.4.8").withDatabaseName("erp_empty_v4")) {
-            mysql.start(); var migration=flyway(mysql,null);
+            mysql.start(); var migration=flyway(mysql,"4");
             assertThat(migration.migrate().migrationsExecuted).isEqualTo(4);
             assertThat(migration.info().current().getVersion().toString()).isEqualTo("4"); migration.validate();
             try(var connection=DriverManager.getConnection(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword())) {
@@ -87,7 +87,7 @@ class PaymentMigrationTest {
                 for(String table:List.of("payable","purchase_order","purchase_order_line","stock_receipt","stock_movement","stock_balance","business_partner")) {
                     String query="SELECT * FROM "+table+" ORDER BY 1"; preserved.put(query,snapshot(connection,query));
                 }
-                var migration=flyway(mysql,null); assertThat(migration.migrate().migrationsExecuted).isEqualTo(1);
+                var migration=flyway(mysql,"4"); assertThat(migration.migrate().migrationsExecuted).isEqualTo(1);
                 assertThat(migration.info().current().getVersion().toString()).isEqualTo("4"); migration.validate();
                 for(var entry:preserved.entrySet()) assertThat(snapshot(connection,entry.getKey())).as(entry.getKey()).isEqualTo(entry.getValue());
                 assertThat(scalar(connection,"SELECT COUNT(*) FROM payable_payment")).isZero();
