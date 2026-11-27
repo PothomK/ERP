@@ -1,0 +1,40 @@
+.env
+.env.*
+!.env.example
+backend/target/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.log
+*.tsbuildinfo
+.DS_Store
+.idea/
+.vscode/
+.cache/
+# Local development instructions and workspace configuration
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+SKILL.md
+.agents/
+.codex/
+.claude/
+.cursor/
+.github/copilot-instructions.md
+frontend/design-contract.md
+
+# Publish only current usage documentation and the API collection
+docs/*
+!docs/usage.md
+!docs/erp.postman_collection.json
+
+# Credentials, backups, and generated test output
+*.pem
+*.key
+*.p12
+*.pfx
+*.bak
+*.dump
+*.sql.gz
+playwright-report/
+test-results/

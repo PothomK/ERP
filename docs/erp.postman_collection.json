@@ -1,0 +1,2299 @@
+{
+  "info": {
+    "name": "ERP API",
+    "description": "采购入库、销售出库、库存查询与供应商付款接口。配置 baseUrl 和 demoPassword 后按顺序运行；会创建演示资料与业务单据。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:18080"
+    },
+    {
+      "key": "demoPassword",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "admin 登录",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"prefix\", \"S4-\" + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"adminToken\", String(pm.response.json().token));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "purchase 登录",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"purchase\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"purchaseToken\", String(pm.response.json().token));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "sales 登录",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"sales\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"salesToken\", String(pm.response.json().token));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "warehouse 登录",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"warehouse\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"warehouseToken\", String(pm.response.json().token));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "finance 登录",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"finance\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"financeToken\", String(pm.response.json().token));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "新增零库存商品",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/skus",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{prefix}}-SKU\",\n  \"name\": \"演示商品\",\n  \"unit\": \"件\",\n  \"enabled\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"skuId\", String(pm.response.json().id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "新增供应商兼客户",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/partners",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{prefix}}-BOTH\",\n  \"name\": \"演示单位\",\n  \"type\": \"BOTH\",\n  \"enabled\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"partnerId\", String(pm.response.json().id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "采购10件×20元",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{purchaseToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/purchase-orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"supplierId\": {{partnerId}},\n  \"lines\": [{\"skuId\": {{skuId}}, \"quantity\": 10, \"unitPrice\": \"20.00\"}]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"purchaseId\", String(pm.response.json().id));",
+              "pm.collectionVariables.set(\"purchaseVersion\", String(pm.response.json().version));",
+              "pm.test(\"采购金额200\", () => pm.expect(pm.response.json().totalAmount).to.eql(\"200.00\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "采购审核",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{purchaseToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/purchase-orders/{{purchaseId}}/approve",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"version\": {{purchaseVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "仓库入库10件",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{warehouseToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/purchase-orders/{{purchaseId}}/receive"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"receiptId\", String(pm.response.json().id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "销售创建3件×30元",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{salesToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerId\": {{partnerId}},\n  \"lines\": [{\"skuId\": {{skuId}}, \"quantity\": 3, \"unitPrice\": \"30.00\"}]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"salesId\", String(pm.response.json().id));",
+              "pm.collectionVariables.set(\"salesVersion\", String(pm.response.json().version));",
+              "pm.test(\"销售金额90\", () => pm.expect(pm.response.json().totalAmount).to.eql(\"90.00\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "编辑销售草稿",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{salesToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{salesId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerId\": {{partnerId}},\n  \"version\": {{salesVersion}},\n  \"lines\": [{\"skuId\": {{skuId}}, \"quantity\": 3, \"unitPrice\": \"30.00\"}]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"salesVersion\", String(pm.response.json().version));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "仓库不能销售制单",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{warehouseToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerId\": {{partnerId}},\n  \"lines\": [{\"skuId\": {{skuId}}, \"quantity\": 3, \"unitPrice\": \"30.00\"}]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "销售审核",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{salesToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{salesId}}/approve",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"version\": {{salesVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"salesVersion\", String(pm.response.json().version));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "销售不能自行出库",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{salesToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{salesId}}/ship"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "管理员只读查看销售详情",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{salesId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "管理员不能出库",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{salesId}}/ship"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "仓库待出库列表",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{warehouseToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders?customerId={{partnerId}}&status=APPROVED&page=1&size=20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"仅当前待出库\", () => pm.expect(pm.response.json().total).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "仓库出库3件",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{warehouseToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{salesId}}/ship"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"shipmentId\", String(pm.response.json().id));",
+              "pm.test(\"出库正数量3\", () => pm.expect(pm.response.json().lines[0].quantity).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "重复出库返回原单据",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{warehouseToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{salesId}}/ship"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"同一出库单\", () => pm.expect(String(pm.response.json().id)).to.eql(pm.collectionVariables.get(\"shipmentId\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "库存余额7",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{salesToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/inventory?q={{prefix}}-SKU"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"库存为7\", () => pm.expect(pm.response.json().items[0].stockQuantity).to.eql(7));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "已出库详情与操作记录",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{salesToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{salesId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"已出库\", () => pm.expect(pm.response.json().status).to.eql(\"SHIPPED\"));",
+              "pm.test(\"唯一出库事件\", () => pm.expect(pm.response.json().events.filter(e => e.action === \"SHIPPED\").length).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "出库来源追溯",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{salesToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/stock-shipments/{{shipmentId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "旧入库来源追溯",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{warehouseToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/stock-receipts/{{receiptId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "入出库统一流水",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{warehouseToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/stock-movements?skuId={{skuId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"一入一出\", () => pm.expect(pm.response.json().items.map(r => r.quantity).sort((a,b) => a-b)).to.eql([-3,10]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "出库负流水与来源",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{warehouseToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/stock-movements?skuId={{skuId}}&type=OUT"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"唯一出库流水\", () => pm.expect(pm.response.json().total).to.eql(1));",
+              "pm.test(\"负3与来源ID\", () => { const r=pm.response.json().items[0]; pm.expect(r.quantity).to.eql(-3); pm.expect(String(r.sourceId)).to.eql(pm.collectionVariables.get(\"shipmentId\")); pm.expect(r.purchaseOrderId).to.eql(null); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "财务不能读销售单",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{salesId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "销售不能读库存流水",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{salesToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/stock-movements?skuId={{skuId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "已出库单不能取消",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{salesToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{salesId}}/cancel",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"version\": {{salesVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "新增取消演示草稿",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{salesToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerId\": {{partnerId}},\n  \"lines\": [{\"skuId\": {{skuId}}, \"quantity\": 1, \"unitPrice\": \"30.00\"}]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"cancelId\", String(pm.response.json().id));",
+              "pm.collectionVariables.set(\"cancelVersion\", String(pm.response.json().version));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "审核取消演示单",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{salesToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{cancelId}}/approve",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"version\": {{cancelVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"cancelVersion\", String(pm.response.json().version));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "取消已审核销售单",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{salesToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{cancelId}}/cancel",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"version\": {{cancelVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "已取消单不能出库",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{warehouseToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{cancelId}}/ship"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "新增缺货演示草稿8件",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{salesToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerId\": {{partnerId}},\n  \"lines\": [{\"skuId\": {{skuId}}, \"quantity\": 8, \"unitPrice\": \"30.00\"}]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"shortId\", String(pm.response.json().id));",
+              "pm.collectionVariables.set(\"shortVersion\", String(pm.response.json().version));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "审核缺货演示单",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{salesToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{shortId}}/approve",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"version\": {{shortVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "库存7出库8返回缺货",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{warehouseToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{shortId}}/ship"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"缺货错误码\", () => pm.expect(pm.response.json().code).to.eql(\"INSUFFICIENT_STOCK\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "缺货后订单仍审核",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{salesToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/sales-orders/{{shortId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"仍待出库\", () => { const r=pm.response.json(); pm.expect(r.status).to.eql(\"APPROVED\"); pm.expect(r.shipment).to.eql(null); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "缺货后库存仍7",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{warehouseToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/inventory?q={{prefix}}-SKU"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"缺货不扣库存\", () => pm.expect(pm.response.json().items[0].stockQuantity).to.eql(7));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "财务按来源采购查未结清应付",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables?purchaseOrderId={{purchaseId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"唯一未付应付\", () => { const r=pm.response.json(); pm.expect(r.total).to.eql(1); pm.expect(r.items[0].status).to.eql(\"UNPAID\"); pm.collectionVariables.set(\"payableId\",String(r.items[0].id)); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "应付详情200元未付",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{payableId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"金额、状态及付款条数\", () => { const r=pm.response.json(); pm.expect(r.totalAmount).to.eql(\"200.00\"); pm.expect(r.paidAmount).to.eql(\"0.00\"); pm.expect(r.remainingAmount).to.eql(\"200.00\"); pm.expect(r.status).to.eql(\"UNPAID\"); pm.expect(r.payments.length).to.eql(0); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "财务追溯已收货采购单",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/purchase-orders/{{purchaseId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"原采购已收货\",()=>pm.expect(pm.response.json().status).to.eql(\"RECEIVED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "首次登记80元",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{payableId}}/payments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{prefix}}-PAY-1\",\n  \"amount\": \"80.00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"固定两位金额\",()=>pm.expect(pm.response.json().amount).to.eql(\"80.00\"));",
+              "pm.collectionVariables.set(\"paymentId\",String(pm.response.json().id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "80元后部分付款剩余120元",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{payableId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"金额、状态及付款条数\", () => { const r=pm.response.json(); pm.expect(r.totalAmount).to.eql(\"200.00\"); pm.expect(r.paidAmount).to.eql(\"80.00\"); pm.expect(r.remainingAmount).to.eql(\"120.00\"); pm.expect(r.status).to.eql(\"PARTIAL\"); pm.expect(r.payments.length).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "同编号与规范化金额重试返回原付款",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{payableId}}/payments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{prefix}}-PAY-1\",\n  \"amount\": \"80.0\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"返回原付款\",()=>{const r=pm.response.json();pm.expect(String(r.id)).to.eql(pm.collectionVariables.get(\"paymentId\"));pm.expect(r.amount).to.eql(\"80.00\");});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "剩余120时新编号付121被拒绝",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{payableId}}/payments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{prefix}}-OVER\",\n  \"amount\": \"121.00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"业务错误码\", () => pm.expect(pm.response.json().code).to.eql(\"PAYMENT_EXCEEDS_REMAINING\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "原编号改金额被拒绝",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{payableId}}/payments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{prefix}}-PAY-1\",\n  \"amount\": \"79.00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"业务错误码\", () => pm.expect(pm.response.json().code).to.eql(\"PAYMENT_REQUEST_CONFLICT\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "失败操作不改变已付和余额",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{payableId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"金额、状态及付款条数\", () => { const r=pm.response.json(); pm.expect(r.totalAmount).to.eql(\"200.00\"); pm.expect(r.paidAmount).to.eql(\"80.00\"); pm.expect(r.remainingAmount).to.eql(\"120.00\"); pm.expect(r.status).to.eql(\"PARTIAL\"); pm.expect(r.payments.length).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "管理员不能登记付款",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{payableId}}/payments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{prefix}}-ADMIN\",\n  \"amount\": \"1.00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "仓库不能查询应付",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{warehouseToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "仓库不能登记付款",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{warehouseToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{payableId}}/payments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{prefix}}-WAREHOUSE\",\n  \"amount\": \"1.00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "登记剩余120元",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{payableId}}/payments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{prefix}}-PAY-2\",\n  \"amount\": \"120.00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200元全部结清且只有两笔付款",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{payableId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"金额、状态及付款条数\", () => { const r=pm.response.json(); pm.expect(r.totalAmount).to.eql(\"200.00\"); pm.expect(r.paidAmount).to.eql(\"200.00\"); pm.expect(r.remainingAmount).to.eql(\"0.00\"); pm.expect(r.status).to.eql(\"PAID\"); pm.expect(r.payments.length).to.eql(2); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "结清后重试第一笔仍返回原付款",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{payableId}}/payments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{prefix}}-PAY-1\",\n  \"amount\": \"80\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"返回原付款\",()=>{const r=pm.response.json();pm.expect(String(r.id)).to.eql(pm.collectionVariables.get(\"paymentId\"));pm.expect(r.amount).to.eql(\"80.00\");});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "已结清不在默认未结清列表",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables?purchaseOrderId={{purchaseId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"未结清为零\",()=>pm.expect(pm.response.json().total).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "全部状态可检索已结清单据",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables?purchaseOrderId={{purchaseId}}&status=ALL"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"已结清可见\",()=>pm.expect(pm.response.json().items[0].status).to.eql(\"PAID\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "管理员可读付款明细",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{payableId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"金额、状态及付款条数\", () => { const r=pm.response.json(); pm.expect(r.totalAmount).to.eql(\"200.00\"); pm.expect(r.paidAmount).to.eql(\"200.00\"); pm.expect(r.remainingAmount).to.eql(\"0.00\"); pm.expect(r.status).to.eql(\"PAID\"); pm.expect(r.payments.length).to.eql(2); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "金额必须为字符串拒绝JSON数值",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{payableId}}/payments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{prefix}}-INVALID\",\n  \"amount\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "跨应付场景独立商品",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/skus",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{prefix}}-EXTRA\",\n  \"name\": \"付款编号冲突独立商品\",\n  \"unit\": \"件\",\n  \"enabled\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"extraSkuId\",String(pm.response.json().id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "跨应付场景采购1件10元",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{purchaseToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/purchase-orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"supplierId\": {{partnerId}},\n  \"lines\": [\n    {\n      \"skuId\": {{extraSkuId}},\n      \"quantity\": 1,\n      \"unitPrice\": \"10.00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"extraPurchaseId\",String(pm.response.json().id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "审核第二张采购",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{purchaseToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/purchase-orders/{{extraPurchaseId}}/approve",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "收货生成第二笔应付",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{warehouseToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/purchase-orders/{{extraPurchaseId}}/receive"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "读取第二笔应付",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables?purchaseOrderId={{extraPurchaseId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"第二笔应付10元\",()=>{const r=pm.response.json();pm.expect(r.total).to.eql(1);pm.expect(r.items[0].totalAmount).to.eql(\"10.00\");pm.collectionVariables.set(\"extraPayableId\",String(r.items[0].id));});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "同一编号用于其他应付返回编号冲突",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{extraPayableId}}/payments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{prefix}}-PAY-1\",\n  \"amount\": \"80.00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"业务错误码\", () => pm.expect(pm.response.json().code).to.eql(\"PAYMENT_REQUEST_CONFLICT\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "跨应付冲突没有扣减第二笔余额",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payables/{{extraPayableId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"第二笔仍未付\",()=>{const r=pm.response.json();pm.expect(r.paidAmount).to.eql(\"0.00\");pm.expect(r.remainingAmount).to.eql(\"10.00\");pm.expect(r.payments).to.eql([]);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "首版主商品最终库存7",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{warehouseToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/inventory?q={{prefix}}-SKU"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"最终库存7\",()=>pm.expect(pm.response.json().items[0].stockQuantity).to.eql(7));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

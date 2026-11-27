@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: erp-api
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/erp?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai}
+    username: ${DB_USERNAME:erp}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      connection-init-sql: SET time_zone = '+08:00'
+  flyway:
+    enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+      fail-on-numbers-for-enums: true
+      accept-float-as-int: false
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+    arg-name-based-constructor-auto-mapping: true
+server:
+  port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+erp:
+  jwt-secret: ${JWT_SECRET}
+  token-hours: 8
+  demo:
+    enabled: ${ERP_DEMO_ENABLED:false}
+    password: ${ERP_DEMO_PASSWORD:}

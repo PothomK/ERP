@@ -1,0 +1,124 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const env = Object.fromEntries(fs.readFileSync(path.join(root, '.env'), 'utf8').split(/\r?\n/).filter(l => l.includes('=')).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+const base = process.env.ERP_TEST_URL || `http://127.0.0.1:${env.ERP_WEB_PORT || '18080'}`;
+const prefix = `P3-${Date.now()}`;
+const tokens = {}, checks = [];
+const pass = text => { checks.push(text); console.log(`PASS ${text}`); };
+async function api(role, method, route, data, expected = 200) {
+  const response = await fetch(`${base}/api${route}`, { method,
+    headers: { ...(tokens[role] ? { Authorization: `Bearer ${tokens[role]}` } : {}), ...(data === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    body: data === undefined ? undefined : JSON.stringify(data), signal: AbortSignal.timeout(15000),
+  });
+  const body = await response.json();
+  if (expected !== null) assert.equal(response.status, expected, `${method} ${route}: ${response.status} ${body.code || ''}`);
+  if (response.status >= 400) { assert.ok(body.code); assert.ok(body.message); }
+  return expected === null ? { status: response.status, body } : body;
+}
+for (const role of ['admin', 'purchase', 'sales', 'warehouse', 'finance']) tokens[role] = (await api('', 'POST', '/auth/login', { username: role, password: env.ERP_DEMO_PASSWORD })).token;
+pass('五角色真实登录');
+const sku = await api('admin', 'POST', '/skus', { code: `${prefix}-SKU`, name: `${prefix}销售验收商品`, unit: '件', enabled: true }, 201);
+const supplier = await api('admin', 'POST', '/partners', { code: `${prefix}-SUP`, name: `${prefix}供应商`, type: 'SUPPLIER', enabled: true }, 201);
+const customer = await api('admin', 'POST', '/partners', { code: `${prefix}-CUS`, name: `${prefix}两用客户`, type: 'BOTH', enabled: true }, 201);
+const line = (item, quantity, unitPrice = '30.00') => ({ skuId: item.id, quantity, unitPrice });
+const sale = (lines, customerId = customer.id) => ({ customerId, lines });
+const balance = async item => (await api('warehouse', 'GET', `/inventory?q=${item.code}`)).items[0].stockQuantity;
+async function stockIn(lines) {
+  let order = await api('purchase', 'POST', '/purchase-orders', { supplierId: supplier.id, lines }, 201);
+  order = await api('purchase', 'POST', `/purchase-orders/${order.id}/approve`, { version: order.version });
+  const receipt = await api('warehouse', 'POST', `/purchase-orders/${order.id}/receive`);
+  return { order, receipt };
+}
+async function approvedSale(lines) {
+  const draft = await api('sales', 'POST', '/sales-orders', sale(lines), 201);
+  return api('sales', 'POST', `/sales-orders/${draft.id}/approve`, { version: draft.version });
+}
+const inbound = await stockIn([line(sku, 10, '20.00')]);
+assert.equal(await balance(sku), 10);
+pass('沿用采购入库10件，V3下原收货流程正常');
+const input = sale([line(sku, 3)]);
+let draft = await api('sales', 'POST', '/sales-orders', input, 201);
+assert.equal(draft.totalAmount, '90.00'); assert.equal(draft.status, 'DRAFT');
+await api('sales', 'POST', '/sales-orders', sale([line(sku, 1)], supplier.id), 409);
+for (const role of ['admin', 'purchase', 'warehouse', 'finance']) await api(role, 'POST', '/sales-orders', input, 403);
+for (const role of ['purchase', 'finance']) await api(role, 'GET', '/sales-orders', undefined, 403);
+await api('warehouse', 'GET', `/sales-orders/${draft.id}`, undefined, 404);
+await api('admin', 'GET', `/sales-orders/${draft.id}`);
+await api('sales', 'POST', '/sales-orders', { ...input, createdBy: 999 }, 400);
+pass('客户/BOTH校验、销售制单权限、草稿可见范围及操作者防伪');
+const previous = draft.version;
+draft = await api('sales', 'PUT', `/sales-orders/${draft.id}`, { ...input, version: previous });
+for (const method of ['approve', 'cancel']) await api('sales', 'POST', `/sales-orders/${draft.id}/${method}`, { version: previous }, 409);
+await api('sales', 'PUT', `/sales-orders/${draft.id}`, { ...input, version: previous }, 409);
+draft = await api('sales', 'POST', `/sales-orders/${draft.id}/approve`, { version: draft.version });
+assert.equal(await balance(sku), 10);
+pass('版本冲突返回409；审核不预留或扣减库存');
+await api('admin', 'PUT', `/skus/${sku.id}`, { code: sku.code, name: `${prefix}修改后商品`, unit: '箱', enabled: false });
+await api('admin', 'PUT', `/partners/${customer.id}`, { code: customer.code, name: `${prefix}修改后客户`, type: 'BOTH', enabled: false });
+await api('sales', 'POST', '/sales-orders', input, 409);
+const frozen = await api('sales', 'GET', `/sales-orders/${draft.id}`);
+assert.equal(frozen.lines[0].skuName, sku.name); assert.equal(frozen.lines[0].unit, '件'); assert.equal(frozen.customerName, customer.name);
+for (const role of ['admin', 'purchase', 'sales', 'finance']) await api(role, 'POST', `/sales-orders/${draft.id}/ship`, undefined, 403);
+const shipments = await Promise.all(Array.from({ length: 4 }, () => api('warehouse', 'POST', `/sales-orders/${draft.id}/ship`)));
+const shipment = shipments[0];
+assert.ok(shipments.every(item => item.id === shipment.id));
+assert.equal((await api('warehouse', 'POST', `/sales-orders/${draft.id}/ship`)).id, shipment.id);
+assert.equal(shipment.lines[0].quantity, 3); assert.equal(shipment.lines[0].skuName, sku.name);
+assert.equal(await balance(sku), 7);
+pass('审核快照保留；资料停用后仍可出库，四次并发加顺序重试只扣3件');
+const movement = await api('warehouse', 'GET', `/stock-movements?skuId=${sku.id}`);
+assert.equal(movement.total, 2);
+const outgoing = movement.items.find(item => item.type === 'OUT');
+const incoming = movement.items.find(item => item.type === 'IN');
+assert.equal(outgoing.quantity, -3); assert.equal(outgoing.sourceId, shipment.id);
+assert.equal(outgoing.salesOrderId, draft.id); assert.equal(outgoing.purchaseOrderId, null);
+assert.equal(incoming.quantity, 10); assert.equal(incoming.sourceId, inbound.receipt.id);
+assert.equal(incoming.purchaseOrderId, inbound.order.id); assert.equal(incoming.salesOrderId, null);
+assert.equal((await api('warehouse', 'GET', `/stock-receipts/${incoming.sourceId}`)).lines[0].quantity, 10);
+assert.equal((await api('sales', 'GET', `/stock-shipments/${outgoing.sourceId}`)).salesOrderId, draft.id);
+const shipped = await api('admin', 'GET', `/sales-orders/${draft.id}`);
+assert.equal(shipped.events.filter(event => event.action === 'SHIPPED').length, 1);
+for (const role of ['sales', 'purchase', 'finance']) await api(role, 'GET', '/stock-movements', undefined, 403);
+for (const role of ['purchase', 'finance']) await api(role, 'GET', `/stock-shipments/${shipment.id}`, undefined, 403);
+pass('IN旧来源与OUT新来源均可追溯，带符号流水和角色权限正确');
+await api('admin', 'PATCH', `/skus/${sku.id}/status`, { enabled: true });
+await api('admin', 'PATCH', `/partners/${customer.id}/status`, { enabled: true });
+const empty = await api('admin', 'POST', '/skus', { code: `${prefix}-EMPTY`, name: `${prefix}缺货商品`, unit: '件', enabled: true }, 201);
+const shortage = await approvedSale([line(sku, 2), line(empty, 1)]);
+const failure = await api('warehouse', 'POST', `/sales-orders/${shortage.id}/ship`, undefined, 409);
+assert.equal(failure.code, 'INSUFFICIENT_STOCK'); assert.ok(failure.message.includes(empty.code));
+assert.equal(await balance(sku), 7); assert.equal(await balance(empty), 0);
+const stillApproved = await api('warehouse', 'GET', `/sales-orders/${shortage.id}`);
+assert.equal(stillApproved.status, 'APPROVED'); assert.equal(stillApproved.shipment, null);
+assert.equal(stillApproved.events.filter(event => event.action === 'SHIPPED').length, 0);
+await stockIn([line(empty, 1, '10.00')]);
+await api('warehouse', 'POST', `/sales-orders/${shortage.id}/ship`);
+assert.equal(await balance(sku), 5); assert.equal(await balance(empty), 0);
+pass('后一个SKU缺货使前一个SKU扣减一并回滚，真实补货后整单重试成功');
+const scarce = await api('admin', 'POST', '/skus', { code: `${prefix}-RACE`, name: `${prefix}并发商品`, unit: '件', enabled: true }, 201);
+await stockIn([line(scarce, 1, '20.00')]);
+const rivals = [await approvedSale([line(scarce, 1)]), await approvedSale([line(scarce, 1)])];
+const race = await Promise.all(rivals.map(order => api('warehouse', 'POST', `/sales-orders/${order.id}/ship`, undefined, null)));
+assert.deepEqual(race.map(result => result.status).sort(), [200, 409]);
+assert.equal(race.find(result => result.status === 409).body.code, 'INSUFFICIENT_STOCK');
+assert.equal(await balance(scarce), 0);
+assert.equal((await api('warehouse', 'GET', `/stock-movements?skuId=${scarce.id}&type=OUT`)).total, 1);
+pass('库存1件时两张销售单并发争抢，只有一张成功且余额不为负');
+let cancelled = await approvedSale([line(sku, 1)]);
+cancelled = await api('sales', 'POST', `/sales-orders/${cancelled.id}/cancel`, { version: cancelled.version });
+await api('warehouse', 'POST', `/sales-orders/${cancelled.id}/ship`, undefined, 409);
+await api('sales', 'POST', `/sales-orders/${draft.id}/cancel`, { version: shipped.version }, 409);
+assert.equal(await balance(sku), 5);
+pass('审核后取消阻止出库，已出库不可取消且不额外改变余额');
+const search = await api('sales', 'GET', `/sales-orders?q=${encodeURIComponent(customer.name)}`);
+assert.ok(search.items.some(order => order.id === draft.id));
+for (const unitPrice of ['0', '-1.00', '0.001', '10000000000000000.00']) await api('sales', 'POST', '/sales-orders', sale([line(sku, 1, unitPrice)]), 400);
+await api('sales', 'POST', '/sales-orders', sale([line(sku, 1.1)]), 400);
+pass('中文历史客户搜索正常，非法金额和非整数数量被拒绝');
+const out = path.join(root, 'docs/verification/stage3-artifacts'); fs.mkdirSync(out, { recursive: true });
+fs.writeFileSync(path.join(out, 'api-results.json'), JSON.stringify({ status: 'passed', checks, prefix, salesOrderId: draft.id, shipmentId: shipment.id, purchaseOrderId: inbound.order.id, receiptId: inbound.receipt.id, skuId: sku.id, shortageOrderId: shortage.id, raceOrderIds: rivals.map(order => order.id), timestamp: new Date().toISOString() }, null, 2));
+console.log(`完成 ${checks.length} 组销售API验收，保留前缀 ${prefix}`);
